@@ -1,0 +1,9 @@
+{
+  "tenants": 10,
+  "agents": 100,
+  "executions": 2000,
+  "tool_calls": 10000,
+  "security_events": 400,
+  "approvals": 100,
+  "failures": 200
+}

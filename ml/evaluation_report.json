@@ -1,0 +1,49 @@
+{
+  "split_strategy": "strict_by_tenant_id",
+  "train_tenants": 7,
+  "test_tenants": 3,
+  "train_samples": 7000,
+  "test_samples": 3000,
+  "advisory_only": true,
+  "models": {
+    "isolation_forest": {
+      "precision": 0.0433,
+      "recall": 0.0633,
+      "f1": 0.0514,
+      "false_positive_rate": 0.0778,
+      "tp": 10,
+      "fp": 221,
+      "fn": 148,
+      "tn": 2621,
+      "threshold": 0.54,
+      "detection_latency_ms_total": 79.54,
+      "detection_latency_ms_per_event": 0.0265
+    },
+    "autoencoder": {
+      "precision": 0.3507,
+      "recall": 0.6392,
+      "f1": 0.4529,
+      "false_positive_rate": 0.0658,
+      "tp": 101,
+      "fp": 187,
+      "fn": 57,
+      "tn": 2655,
+      "threshold": 0.55,
+      "detection_latency_ms_total": 0.22,
+      "detection_latency_ms_per_event": 0.0001
+    },
+    "gru_sequence_baseline": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 158,
+      "tn": 2842,
+      "threshold": 0.45,
+      "detection_latency_ms_total": 10.72,
+      "detection_latency_ms_per_event": 0.0036
+    }
+  }
+}

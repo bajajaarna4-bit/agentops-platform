@@ -1,0 +1,338 @@
+openapi: 3.1.0
+info:
+  title: AgentOps API
+  version: 1.0.0
+  description: Multi-tenant AI Agent Governance, Reliability, Anomaly Detection & Hybrid RAG Platform
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI server
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Agent-Key
+
+  schemas:
+    AuthorizeRequest:
+      type: object
+      required: [agent_id, tool]
+      properties:
+        agent_id:
+          type: string
+        tool:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+          default: {}
+        amount:
+          type: number
+          default: 0
+        currency:
+          type: string
+          default: INR
+        data_scope:
+          type: string
+          default: internal
+        row_count:
+          type: integer
+          default: 0
+        execution_id:
+          type: string
+          nullable: true
+
+    AuthorizeResponse:
+      type: object
+      required: [decision, reason, matched_policy_id, audit_hash]
+      properties:
+        decision:
+          type: string
+          enum: [ALLOW, DENY, REQUIRE_APPROVAL]
+        reason:
+          type: string
+        plain_english_reason:
+          type: string
+        matched_policy_id:
+          type: string
+          nullable: true
+        security_event_id:
+          type: string
+          nullable: true
+        approval_request_id:
+          type: string
+          nullable: true
+        audit_hash:
+          type: string
+        advisory_anomaly_score:
+          type: number
+          nullable: true
+        latency_ms:
+          type: number
+
+    SpanEvent:
+      type: object
+      required: [trace_id, span_id, agent_id, name]
+      properties:
+        trace_id:
+          type: string
+        span_id:
+          type: string
+        parent_span_id:
+          type: string
+          nullable: true
+        agent_id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          default: ok
+        latency_ms:
+          type: number
+          default: 0
+        token_count:
+          type: integer
+          default: 0
+        cost_usd:
+          type: number
+          default: 0
+        attributes:
+          type: object
+          additionalProperties: true
+          default: {}
+        timestamp:
+          type: string
+          format: date-time
+
+    AuditVerifyResponse:
+      type: object
+      required: [valid, checked_count, head_hash]
+      properties:
+        valid:
+          type: boolean
+        checked_count:
+          type: integer
+        head_hash:
+          type: string
+        broken_at_seq:
+          type: integer
+          nullable: true
+        broken_at_id:
+          type: string
+          nullable: true
+        details:
+          type: string
+
+    ApprovalDecisionRequest:
+      type: object
+      required: [decision, reason]
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+
+    InvestigationRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        role:
+          type: string
+          default: operator
+        features:
+          type: object
+          properties:
+            query_rewriting:
+              type: boolean
+              default: true
+            multi_query:
+              type: boolean
+              default: true
+            graph_rag:
+              type: boolean
+              default: true
+            self_rag:
+              type: boolean
+              default: true
+            corrective_rag:
+              type: boolean
+              default: true
+            adaptive_retrieval:
+              type: boolean
+              default: true
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+
+  /v1/actions/authorize:
+    post:
+      summary: Synchronous deterministic policy gateway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorizeRequest"
+      responses:
+        "200":
+          description: Authorization decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthorizeResponse"
+
+  /v1/events:
+    post:
+      summary: Ingest OpenTelemetry-style agent spans into Redis/Valkey Stream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpanEvent"
+      responses:
+        "202":
+          description: Accepted into stream
+
+  /v1/audit/verify:
+    get:
+      summary: Verify SHA-256 hash chain integrity of audit_log
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditVerifyResponse"
+
+  /v1/audit:
+    get:
+      summary: List audit log entries
+      responses:
+        "200":
+          description: Audit entries
+
+  /v1/agents:
+    get:
+      summary: List registered agents
+      responses:
+        "200":
+          description: Agents list
+
+  /v1/approvals:
+    get:
+      summary: List approval requests
+      responses:
+        "200":
+          description: Approvals list
+
+  /v1/approvals/{approval_id}/decide:
+    post:
+      summary: Approve or reject a pending action with reason
+      parameters:
+        - name: approval_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionRequest"
+      responses:
+        "200":
+          description: Updated approval request
+
+  /v1/security-events:
+    get:
+      summary: List security events
+      responses:
+        "200":
+          description: Security events
+
+  /v1/metrics/overview:
+    get:
+      summary: Live monitoring overview metrics
+      responses:
+        "200":
+          description: Overview metrics
+
+  /v1/demo/attack:
+    post:
+      summary: Trigger Hero Scenario (Rs 20 lakh purchase by procurement agent with Rs 50,000 limit)
+      responses:
+        "200":
+          description: Hero scenario result
+
+  /v1/anomaly/score:
+    post:
+      summary: Advisory anomaly score for an agent action
+      responses:
+        "200":
+          description: Advisory score
+
+  /v1/anomaly/evaluation:
+    get:
+      summary: Anomaly model evaluation report JSON
+      responses:
+        "200":
+          description: Evaluation metrics JSON
+
+  /v1/rag/ingest:
+    post:
+      summary: Ingest documents into Hybrid RAG store
+      responses:
+        "200":
+          description: Ingestion summary
+
+  /v1/investigations:
+    post:
+      summary: Run Hybrid RAG + Graph + Memory investigation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvestigationRequest"
+      responses:
+        "200":
+          description: Investigation report with citations and pending memory promotion
+
+  /v1/memory/promote/{promotion_id}:
+    post:
+      summary: Human write-gate to promote approved investigation outcome to semantic memory
+      parameters:
+        - name: promotion_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Promotion result
+
+  /v1/rag/evaluation:
+    get:
+      summary: RAG & Ablation evaluation report JSON
+      responses:
+        "200":
+          description: RAG evaluation JSON
